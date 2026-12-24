@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<!--Created by Stan Pieklo and Claude AI on 12/13/26; based on the Byte Back IT History Quiz-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Byte Back Trivia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #071316;
+    --bg-deep: #040d0f;
+    --panel: #0f2229;
+    --panel-border: #1c3841;
+    --panel-hover: #143039;
+    --panel-played: #0a1519;
+    --amber: #ffb627;
+    --amber-dim: #7a5f22;
+    --cyan: #2dd4bf;
+    --cyan-dim: #144943;
+    --text: #eaf4f2;
+    --text-dim: #5f7b81;
+    --text-mid: #9fb8bd;
+    --danger: #e2634f;
+    --radius: 10px;
+    --font-display: 'Space Grotesk', 'Segoe UI', sans-serif;
+    --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', 'Courier New', monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    min-height: 100%;
+    background-image:
+      linear-gradient(rgba(45,212,191,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(45,212,191,0.05) 1px, transparent 1px);
+    background-size: 34px 34px;
+    background-attachment: fixed;
+  }
+
+  html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+
+  #app {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 20px 20px 48px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 4px 16px;
+    background: linear-gradient(var(--bg) 78%, transparent);
+  }
+
+  .brand {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.1;
+  }
+
+  .brand .kicker {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--cyan);
+    letter-spacing: 0.02em;
+  }
+
+  .brand .title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--text);
+  }
+
+  .topbar-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  button {
+    font-family: var(--font-body);
+    cursor: pointer;
+  }
+
+  .btn {
+    border: 1px solid var(--panel-border);
+    background: var(--panel);
+    color: var(--text-mid);
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  }
+  a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+  .btn:hover { border-color: var(--cyan); color: var(--text); background: var(--panel-hover); }
+  .btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  .btn-amber {
+    border-color: var(--amber-dim);
+    color: var(--amber);
+  }
+  .btn-amber:hover { border-color: var(--amber); }
+
+  /* ---------- Scoreboard ---------- */
+  .scoreboard {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+
+  .team-card {
+    flex: 1 1 160px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .team-card input.team-name {
+    background: none;
+    border: none;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-weight: 600;
+    font-size: 14px;
+    width: 100%;
+    padding: 0;
+  }
+  .team-card input.team-name:focus-visible { outline: 1px solid var(--cyan); border-radius: 3px; }
+
+  .team-score {
+    font-family: var(--font-mono);
+    font-size: 20px;
+    color: var(--amber);
+    min-width: 60px;
+    text-align: right;
+  }
+
+  .team-remove {
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px 4px;
+  }
+  .team-remove:hover { color: var(--danger); }
+
+  .add-team {
+    flex: 0 0 auto;
+    align-self: center;
+  }
+
+  /* ---------- Board ---------- */
+  .board-wrap {
+    overflow-x: auto;
+    padding-bottom: 6px;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(150px, 1fr));
+    gap: 8px;
+    min-width: 780px;
+  }
+
+  .category-head {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--amber);
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 14px 10px;
+    text-align: center;
+    min-height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .cell {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 24px;
+    color: var(--cyan);
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: var(--radius);
+    padding: 22px 10px;
+    text-align: center;
+    transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+  }
+
+  .cell:hover:not(.played) {
+    background: var(--panel-hover);
+    border-color: var(--cyan);
+    transform: translateY(-2px);
+  }
+  .cell:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+  .cell.played {
+    color: var(--text-dim);
+    background: var(--panel-played);
+    cursor: default;
+    border-style: dashed;
+  }
+
+  .cell.played .check {
+    font-size: 15px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.03em;
+  }
+
+  .board-footer {
+    margin-top: 16px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
+  /* ---------- Question overlay ---------- */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3, 9, 11, 0.92);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    padding-top: calc(24px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+    z-index: 20;
+  }
+  .overlay.hidden { display: none; }
+
+  .card {
+    width: 100%;
+    max-width: 680px;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 16px;
+    padding: 36px 32px;
+    text-align: center;
+  }
+
+  .card .tag {
+    font-family: var(--font-mono);
+    color: var(--amber);
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+
+  .card .question {
+    font-family: var(--font-body);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 24px;
+  }
+
+  .card .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 0 0 24px;
+    text-align: left;
+  }
+  .card .choices div {
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 16px;
+    line-height: 1.35;
+    color: var(--text-mid);
+  }
+  .card .choices b {
+    font-family: var(--font-mono);
+    color: var(--amber);
+    margin-right: 8px;
+  }
+  @media (max-width: 560px) { .card .choices { grid-template-columns: 1fr; } }
+
+  .card .answer {
+    font-family: var(--font-mono);
+    color: var(--cyan);
+    font-size: 19px;
+    line-height: 1.5;
+    padding: 16px;
+    background: var(--cyan-dim);
+    border-radius: 8px;
+    margin-bottom: 24px;
+    display: none;
+  }
+  .card .answer.shown { display: block; }
+
+  .card-actions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .award-row {
+    display: none;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .award-row.shown { display: flex; }
+
+  .award-row .btn { border-color: var(--panel-border); }
+  .award-row .btn:hover { border-color: var(--amber); color: var(--amber); }
+
+  .back-btn {
+    margin-top: 4px;
+  }
+
+  /* ---------- Intro ---------- */
+  .intro {
+    text-align: center;
+    padding: 70px 16px 30px;
+  }
+  .intro .kicker {
+    font-family: var(--font-mono);
+    color: var(--cyan);
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .intro h1 {
+    font-family: var(--font-display);
+    font-size: clamp(34px, 7vw, 56px);
+    font-weight: 700;
+    margin: 0 0 12px;
+  }
+  .intro p {
+    color: var(--text-mid);
+    font-size: 16px;
+    max-width: 480px;
+    margin: 0 auto 30px;
+    line-height: 1.5;
+  }
+
+  @media (max-width: 480px) {
+    .card { padding: 28px 18px; }
+    .card .question { font-size: 19px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var CATEGORIES = ["Pioneers & People", "Hardware & Machines", "Networks & Software", "Hackers, Crypto & Privacy", "Malware & Attacks"];
+  var VALUES = [100, 200, 300, 400, 500];
+
+  // Two questions per square (50 in total); each new game draws one of each pair.
+  var BANK = {
+    "Pioneers & People": {
+      "100": [
+        {
+          "q": "Who is often called the \"father of the computer\" for designing the Analytical Engine?",
+          "o": [
+            "Alan Turing",
+            "Charles Babbage",
+            "John von Neumann",
+            "Blaise Pascal"
+          ],
+          "a": "Charles Babbage.",
+          "c": "Charles Babbage"
+        },
+        {
+          "q": "Who invented the World Wide Web in 1989?",
+          "o": [
+            "Vint Cerf",
+            "Marc Andreessen",
+            "Bill Gates",
+            "Tim Berners-Lee"
+          ],
+          "a": "Tim Berners-Lee.",
+          "c": "Tim Berners-Lee"
+        }
+      ],
+      "200": [
+        {
+          "q": "Who is widely considered the first computer programmer, having written an algorithm for the Analytical Engine?",
+          "o": [
+            "Grace Hopper",
+            "Ada Lovelace",
+            "Hedy Lamarr",
+            "Margaret Hamilton"
+          ],
+          "a": "Ada Lovelace.",
+          "c": "Ada Lovelace"
+        },
+        {
+          "q": "Who created the Linux kernel in 1991?",
+          "o": [
+            "Richard Stallman",
+            "Linus Torvalds",
+            "Dennis Ritchie",
+            "Ken Thompson"
+          ],
+          "a": "Linus Torvalds.",
+          "c": "Linus Torvalds"
+        }
+      ],
+      "300": [
+        {
+          "q": "Who co-founded Microsoft in 1975 along with Bill Gates?",
+          "o": [
+            "Steve Wozniak",
+            "Paul Allen",
+            "Steve Ballmer",
+            "Larry Ellison"
+          ],
+          "a": "Paul Allen.",
+          "c": "Paul Allen"
+        },
+        {
+          "q": "Which British mathematician proposed the \"Turing Test\" for machine intelligence?",
+          "o": [
+            "Alan Turing",
+            "Charles Babbage",
+            "George Boole",
+            "Tommy Flowers"
+          ],
+          "a": "Alan Turing.",
+          "c": "Alan Turing"
+        }
+      ],
+      "400": [
+        {
+          "q": "Who co-invented the TCP/IP protocols, earning the nickname \"father of the Internet\" alongside Bob Kahn?",
+          "o": [
+            "Larry Roberts",
+            "Vint Cerf",
+            "Leonard Kleinrock",
+            "J.C.R. Licklider"
+          ],
+          "a": "Vint Cerf.",
+          "c": "Vint Cerf"
+        },
+        {
+          "q": "Who sent the first network email in 1971 and chose the \"@\" symbol for addresses?",
+          "o": [
+            "Ray Tomlinson",
+            "Vint Cerf",
+            "Larry Roberts",
+            "Jon Postel"
+          ],
+          "a": "Ray Tomlinson.",
+          "c": "Ray Tomlinson"
+        }
+      ],
+      "500": [
+        {
+          "q": "Who invented Ethernet while working at Xerox PARC?",
+          "o": [
+            "Robert Metcalfe",
+            "Radia Perlman",
+            "Bob Kahn",
+            "Paul Baran"
+          ],
+          "a": "Robert Metcalfe.",
+          "c": "Robert Metcalfe"
+        },
+        {
+          "q": "Who created the Domain Name System (DNS) in 1983?",
+          "o": [
+            "Tim Berners-Lee",
+            "Jon Postel",
+            "Paul Mockapetris",
+            "Steve Crocker"
+          ],
+          "a": "Paul Mockapetris.",
+          "c": "Paul Mockapetris"
+        }
+      ]
+    },
+    "Hardware & Machines": {
+      "100": [
+        {
+          "q": "Which company launched the first iPhone in 2007?",
+          "o": [
+            "Nokia",
+            "BlackBerry",
+            "Samsung",
+            "Apple"
+          ],
+          "a": "Apple.",
+          "c": "Apple"
+        },
+        {
+          "q": "Which company released the Apple I, its first computer, in 1976?",
+          "o": [
+            "Apple",
+            "IBM",
+            "Commodore",
+            "Atari"
+          ],
+          "a": "Apple.",
+          "c": "Apple"
+        }
+      ],
+      "200": [
+        {
+          "q": "What was the name of the first general-purpose electronic digital computer, completed in 1945?",
+          "o": [
+            "UNIVAC I",
+            "Colossus",
+            "ENIAC",
+            "EDVAC"
+          ],
+          "a": "ENIAC.",
+          "c": "ENIAC"
+        },
+        {
+          "q": "Which supercomputer defeated chess champion Garry Kasparov in 1997?",
+          "o": [
+            "Watson",
+            "Deep Blue",
+            "AlphaGo",
+            "Cray-1"
+          ],
+          "a": "Deep Blue.",
+          "c": "Deep Blue"
+        }
+      ],
+      "300": [
+        {
+          "q": "Which invention in 1947 at Bell Labs replaced vacuum tubes and enabled smaller computers?",
+          "o": [
+            "Integrated circuit",
+            "Transistor",
+            "Microprocessor",
+            "Magnetic core memory"
+          ],
+          "a": "Transistor.",
+          "c": "Transistor"
+        },
+        {
+          "q": "Which IBM computer, introduced in 1981, helped establish the standard for personal computers?",
+          "o": [
+            "IBM 701",
+            "IBM System/360",
+            "IBM PC",
+            "IBM AS/400"
+          ],
+          "a": "IBM PC.",
+          "c": "IBM PC"
+        }
+      ],
+      "400": [
+        {
+          "q": "What was the first mass-produced personal computer with a graphical user interface and mouse, released by Apple in 1984?",
+          "o": [
+            "Apple II",
+            "Lisa",
+            "Macintosh",
+            "NeXT"
+          ],
+          "a": "Macintosh.",
+          "c": "Macintosh"
+        },
+        {
+          "q": "Which was the first commercially available microprocessor, released by Intel in 1971?",
+          "o": [
+            "Intel 8086",
+            "Intel 4004",
+            "Intel 8080",
+            "Intel 286"
+          ],
+          "a": "Intel 4004.",
+          "c": "Intel 4004"
+        }
+      ],
+      "500": [
+        {
+          "q": "Which company developed the Xerox Alto, an influential early GUI computer, in 1973?",
+          "o": [
+            "Xerox PARC",
+            "Bell Labs",
+            "MIT Lincoln Lab",
+            "DEC"
+          ],
+          "a": "Xerox PARC.",
+          "c": "Xerox PARC"
+        },
+        {
+          "q": "Which machine, designed by Alan Turing and others, helped break the German Enigma code during WWII?",
+          "o": [
+            "Colossus",
+            "Bombe",
+            "Z3",
+            "Mark I"
+          ],
+          "a": "Bombe (Turing's design built on earlier Polish work).",
+          "c": "Bombe"
+        }
+      ]
+    },
+    "Networks & Software": {
+      "100": [
+        {
+          "q": "What was the predecessor of the modern internet, funded by the U.S. Department of Defense in the late 1960s?",
+          "o": [
+            "USENET",
+            "CompuServe",
+            "ARPANET",
+            "NSFNET"
+          ],
+          "a": "ARPANET.",
+          "c": "ARPANET"
+        },
+        {
+          "q": "Which protocol was designed to succeed IPv4 and solve its address exhaustion problem?",
+          "o": [
+            "IPv5",
+            "IPv6",
+            "IPX",
+            "ICMPv6"
+          ],
+          "a": "IPv6.",
+          "c": "IPv6"
+        }
+      ],
+      "200": [
+        {
+          "q": "What was the core issue behind the \"Y2K bug\"?",
+          "o": [
+            "Software storing years as two digits",
+            "A flaw in Intel processors",
+            "A virus set to trigger on January 1, 2000",
+            "A shortage of IP addresses"
+          ],
+          "a": "Software storing years as two digits.",
+          "c": "Software storing years as two digits"
+        },
+        {
+          "q": "Which programming language was developed by Dennis Ritchie at Bell Labs in the early 1970s?",
+          "o": [
+            "C",
+            "Pascal",
+            "COBOL",
+            "FORTRAN"
+          ],
+          "a": "C.",
+          "c": "C"
+        }
+      ],
+      "300": [
+        {
+          "q": "In what year was Google founded?",
+          "o": [
+            "1994",
+            "1996",
+            "1998",
+            "2001"
+          ],
+          "a": "1998.",
+          "c": "1998"
+        },
+        {
+          "q": "What was the first widely used graphical web browser, released in 1993?",
+          "o": [
+            "Netscape Navigator",
+            "Internet Explorer",
+            "Mosaic",
+            "Opera"
+          ],
+          "a": "Mosaic.",
+          "c": "Mosaic"
+        }
+      ],
+      "400": [
+        {
+          "q": "What was the name of the first packet-switched network, built in 1969 by the U.S. Department of Defense's research agency?",
+          "o": [
+            "ARPANET",
+            "CYCLADES",
+            "Telenet",
+            "Merit Network"
+          ],
+          "a": "ARPANET.",
+          "c": "ARPANET"
+        },
+        {
+          "q": "On January 1, 1983, ARPANET switched over to which protocol suite, often seen as the birth of the modern Internet?",
+          "o": [
+            "NCP",
+            "X.25",
+            "TCP/IP",
+            "OSI"
+          ],
+          "a": "TCP/IP.",
+          "c": "TCP/IP"
+        }
+      ],
+      "500": [
+        {
+          "q": "The original IEEE 802.11 Wi-Fi standard was first released in which year?",
+          "o": [
+            "1989",
+            "1993",
+            "1997",
+            "2001"
+          ],
+          "a": "1997.",
+          "c": "1997"
+        },
+        {
+          "q": "Which company developed the original SSL protocol in the mid-1990s to secure web communications?",
+          "o": [
+            "Microsoft",
+            "Netscape",
+            "Sun Microsystems",
+            "IBM"
+          ],
+          "a": "Netscape.",
+          "c": "Netscape"
+        }
+      ]
+    },
+    "Hackers, Crypto & Privacy": {
+      "100": [
+        {
+          "q": "Which 2013 disclosures by Edward Snowden revealed widespread government surveillance programs run by which agency?",
+          "o": [
+            "CIA",
+            "FBI",
+            "NSA",
+            "DHS"
+          ],
+          "a": "NSA.",
+          "c": "NSA"
+        },
+        {
+          "q": "Which famous hacker was arrested by the FBI in 1995 after a highly publicized pursuit?",
+          "o": [
+            "Adrian Lamo",
+            "Gary McKinnon",
+            "Kevin Mitnick",
+            "Albert Gonzalez"
+          ],
+          "a": "Kevin Mitnick.",
+          "c": "Kevin Mitnick"
+        }
+      ],
+      "200": [
+        {
+          "q": "Which widely publicized 2014 vulnerability in OpenSSL could leak server memory contents?",
+          "o": [
+            "Heartbleed",
+            "Shellshock",
+            "POODLE",
+            "BEAST"
+          ],
+          "a": "Heartbleed.",
+          "c": "Heartbleed"
+        },
+        {
+          "q": "Which encryption standard was selected in 2001 to replace the aging DES?",
+          "o": [
+            "3DES",
+            "Blowfish",
+            "RC4",
+            "AES (Rijndael)"
+          ],
+          "a": "AES (Rijndael).",
+          "c": "AES (Rijndael)"
+        }
+      ],
+      "300": [
+        {
+          "q": "Which 1988 incident, created by Robert Tappan Morris, infected a significant portion of the early Internet?",
+          "o": [
+            "The Melissa virus",
+            "The Morris Worm",
+            "Code Red",
+            "SQL Slammer"
+          ],
+          "a": "The Morris Worm.",
+          "c": "The Morris Worm"
+        },
+        {
+          "q": "The RSA public-key cryptosystem, published in 1977, is named after its three inventors. Which set of surnames is correct?",
+          "o": [
+            "Rivest, Shamir, Adleman",
+            "Rijmen, Schneier, Adams",
+            "Rabin, Shannon, Alberti",
+            "Rivest, Shor, Aaronson"
+          ],
+          "a": "Rivest, Shamir, Adleman.",
+          "c": "Rivest, Shamir, Adleman"
+        }
+      ],
+      "400": [
+        {
+          "q": "Which astronomer-turned-systems-administrator tracked down a hacker at Lawrence Berkeley Lab in 1986 and wrote The Cuckoo's Egg?",
+          "o": [
+            "Clifford Stoll",
+            "Kevin Mitnick",
+            "Bruce Schneier",
+            "Whitfield Diffie"
+          ],
+          "a": "Clifford Stoll.",
+          "c": "Clifford Stoll"
+        },
+        {
+          "q": "Which wireless security protocol, introduced in 1997 as part of the original 802.11 standard, was found to have serious flaws and was later replaced by WPA?",
+          "o": [
+            "WEP",
+            "WPA3",
+            "TKIP",
+            "EAP"
+          ],
+          "a": "WEP.",
+          "c": "WEP"
+        }
+      ],
+      "500": [
+        {
+          "q": "Who released the PGP (Pretty Good Privacy) encryption software in 1991?",
+          "o": [
+            "Phil Zimmermann",
+            "Ron Rivest",
+            "Whitfield Diffie",
+            "Martin Hellman"
+          ],
+          "a": "Phil Zimmermann.",
+          "c": "Phil Zimmermann"
+        },
+        {
+          "q": "In 1976, Whitfield Diffie and Martin Hellman published a groundbreaking paper introducing which concept?",
+          "o": [
+            "Hash functions",
+            "Public-key cryptography",
+            "Digital certificates",
+            "Steganography"
+          ],
+          "a": "Public-key cryptography.",
+          "c": "Public-key cryptography"
+        }
+      ]
+    },
+    "Malware & Attacks": {
+      "100": [
+        {
+          "q": "Which 2017 ransomware outbreak spread using the leaked EternalBlue exploit?",
+          "o": [
+            "NotPetya",
+            "CryptoLocker",
+            "WannaCry",
+            "Locky"
+          ],
+          "a": "WannaCry.",
+          "c": "WannaCry"
+        },
+        {
+          "q": "Which malware, discovered in 2010, was designed to sabotage Iranian nuclear centrifuges?",
+          "o": [
+            "Flame",
+            "Conficker",
+            "Zeus",
+            "Stuxnet"
+          ],
+          "a": "Stuxnet.",
+          "c": "Stuxnet"
+        }
+      ],
+      "200": [
+        {
+          "q": "In 2016, which botnet of compromised IoT devices launched a massive DDoS attack on DNS provider Dyn?",
+          "o": [
+            "Storm",
+            "Mirai",
+            "Conficker",
+            "Zeus"
+          ],
+          "a": "Mirai.",
+          "c": "Mirai"
+        },
+        {
+          "q": "Which 1999 email-borne macro virus infected Microsoft Word documents and forced some companies to shut down their email systems?",
+          "o": [
+            "Melissa",
+            "Klez",
+            "Sasser",
+            "Blaster"
+          ],
+          "a": "Melissa.",
+          "c": "Melissa"
+        }
+      ],
+      "300": [
+        {
+          "q": "The ILOVEYOU worm of 2000 spread through email attachments. In which country did it originate?",
+          "o": [
+            "Russia",
+            "China",
+            "Brazil",
+            "The Philippines"
+          ],
+          "a": "The Philippines.",
+          "c": "The Philippines"
+        },
+        {
+          "q": "Which 2013 malware, a type of ransomware, popularized the use of Bitcoin for ransom payments?",
+          "o": [
+            "CryptoLocker",
+            "Petya",
+            "Ryuk",
+            "Cerber"
+          ],
+          "a": "CryptoLocker.",
+          "c": "CryptoLocker"
+        }
+      ],
+      "400": [
+        {
+          "q": "Which program, created in the early 1970s on ARPANET, is generally considered the first computer worm?",
+          "o": [
+            "Elk Cloner",
+            "Creeper",
+            "Brain",
+            "Morris"
+          ],
+          "a": "Creeper (the later Reaper program was written to remove it).",
+          "c": "Creeper"
+        },
+        {
+          "q": "Which 2003 worm infected most vulnerable SQL Server hosts within minutes and slowed Internet traffic worldwide?",
+          "o": [
+            "Code Red",
+            "SQL Slammer",
+            "Nimda",
+            "Blaster"
+          ],
+          "a": "SQL Slammer.",
+          "c": "SQL Slammer"
+        }
+      ],
+      "500": [
+        {
+          "q": "Which 2021 supply-chain attack compromised the Orion software update from SolarWinds, affecting numerous U.S. government agencies?",
+          "o": [
+            "The Colonial Pipeline attack",
+            "The Kaseya attack",
+            "The Log4Shell vulnerability",
+            "The SUNBURST attack"
+          ],
+          "a": "The SUNBURST attack (the SolarWinds compromise).",
+          "c": "The SUNBURST attack"
+        },
+        {
+          "q": "Which early virus for the Apple II, written in 1982 by a 15-year-old, is considered one of the first to spread in the wild?",
+          "o": [
+            "Brain",
+            "Elk Cloner",
+            "Jerusalem",
+            "Stoned"
+          ],
+          "a": "Elk Cloner.",
+          "c": "Elk Cloner"
+        }
+      ]
+    }
+  };
+
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function drawBoard() {
+    var d = {};
+    CATEGORIES.forEach(function (cat) {
+      d[cat] = {};
+      VALUES.forEach(function (val) {
+        var pair = BANK[cat][val];
+        var pick = pair[Math.floor(Math.random() * pair.length)];
+        d[cat][val] = { q: pick.q, o: shuffle(pick.o), a: pick.a };
+      });
+    });
+    return d;
+  }
+
+  var DATA = drawBoard();
+
+  var STORAGE_KEY = "byteback-trivia-state-v1";
+
+  function loadState() {
+    // Always start fresh; nothing is read from storage.
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+    return { started: false, played: {}, teams: [{ name: "Team 1", score: 0 }, { name: "Team 2", score: 0 }] };
+  }
+
+  function saveState() {
+    // Intentionally empty: progress is not saved between sessions.
+  }
+
+  var state = loadState();
+  var current = null; // { cat, val }
+
+  var app = document.getElementById("app");
+
+  function cellKey(cat, val) { return cat + "::" + val; }
+
+  function allPlayed() {
+    for (var c = 0; c < CATEGORIES.length; c++) {
+      for (var v = 0; v < VALUES.length; v++) {
+        if (!state.played[cellKey(CATEGORIES[c], VALUES[v])]) return false;
+      }
+    }
+    return true;
+  }
+
+  function render() {
+    if (!state.started) {
+      renderIntro();
+    } else {
+      renderBoard();
+    }
+  }
+
+  function renderIntro() {
+    app.innerHTML =
+      '<div class="intro">' +
+        '<div class="kicker">History of Computing &amp; Security</div>' +
+        '<h1>Byte Back Trivia</h1>' +
+        '<p>Five categories, five point values each, drawn fresh from 50 questions on the history of computers, networks and cybersecurity. Pick a square, read the clue and choices aloud, then reveal the answer and award points &mdash; answered squares stay marked so everyone can see what\u2019s left.</p>' +
+        '<button class="btn btn-amber" id="start-btn" style="font-size:15px; padding:12px 22px;">Start game</button>' +
+        '<div style="margin-top:18px;"><a class="btn" href="https://cybit-prof.github.io">&larr; Home</a></div>' +
+      '</div>';
+    document.getElementById("start-btn").addEventListener("click", function () {
+      state.started = true;
+      saveState();
+      render();
+    });
+  }
+
+  function renderBoard() {
+    var html = '<div class="topbar">' +
+        '<div class="brand"><span class="kicker">IT History</span><span class="title">Trivia Board</span></div>' +
+        '<div class="topbar-actions">' +
+          '<a class="btn" id="home-link" href="https://cybit-prof.github.io">&larr; Home</a>' +
+          '<button class="btn" id="reset-btn">Reset game</button>' +
+        '</div>' +
+      '</div>';
+
+    html += '<div class="scoreboard" id="scoreboard"></div>';
+
+    html += '<div class="board-wrap"><div class="board">';
+    for (var c = 0; c < CATEGORIES.length; c++) {
+      html += '<div class="category-head">' + escapeHtml(CATEGORIES[c]) + '</div>';
+    }
+    for (var v = 0; v < VALUES.length; v++) {
+      for (var c2 = 0; c2 < CATEGORIES.length; c2++) {
+        var cat = CATEGORIES[c2], val = VALUES[v];
+        var played = !!state.played[cellKey(cat, val)];
+        html += '<button class="cell' + (played ? ' played' : '') + '" ' +
+          'data-cat="' + escapeAttr(cat) + '" data-val="' + val + '"' +
+          (played ? ' aria-disabled="true"' : '') + '>' +
+          (played ? '<span class="check">Answered</span>' : val) +
+          '</button>';
+      }
+    }
+    html += '</div></div>';
+
+    html += '<div class="board-footer" id="progress-note"></div>';
+
+    html += '<div class="overlay hidden" id="overlay">' +
+      '<div class="card">' +
+        '<div class="tag" id="card-tag"></div>' +
+        '<div class="question" id="card-question"></div>' +
+        '<div class="choices" id="card-choices"></div>' +
+        '<div class="answer" id="card-answer"></div>' +
+        '<div class="card-actions" id="reveal-row">' +
+          '<button class="btn btn-amber" id="reveal-btn">Reveal answer</button>' +
+        '</div>' +
+        '<div class="award-row" id="award-row"></div>' +
+        '<button class="btn back-btn" id="back-btn">Back to board</button>' +
+      '</div>' +
+    '</div>';
+
+    app.innerHTML = html;
+
+    renderScoreboard();
+    updateProgressNote();
+
+    document.getElementById("reset-btn").addEventListener("click", onReset);
+    document.getElementById("home-link").addEventListener("click", function (e) {
+      if (!confirm("Leave the game? Progress isn\u2019t saved and will be lost.")) {
+        e.preventDefault();
+      }
+    });
+    document.querySelectorAll(".cell:not(.played)").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        openQuestion(btn.getAttribute("data-cat"), parseInt(btn.getAttribute("data-val"), 10));
+      });
+    });
+  }
+
+  function updateProgressNote() {
+    var note = document.getElementById("progress-note");
+    if (!note) return;
+    if (allPlayed()) {
+      note.textContent = "All 25 questions answered \u2014 check the scoreboard for the winner.";
+    } else {
+      var count = Object.keys(state.played).length;
+      note.textContent = count + " of 25 answered";
+    }
+  }
+
+  function renderScoreboard() {
+    var el = document.getElementById("scoreboard");
+    var html = "";
+    state.teams.forEach(function (team, i) {
+      html += '<div class="team-card">' +
+        '<input class="team-name" data-idx="' + i + '" value="' + escapeAttr(team.name) + '" aria-label="Team name">' +
+        '<span class="team-score">' + team.score + '</span>' +
+        (state.teams.length > 1 ? '<button class="team-remove" data-idx="' + i + '" title="Remove team" aria-label="Remove team">&times;</button>' : '') +
+        '</div>';
+    });
+    html += '<button class="btn add-team" id="add-team-btn">+ Add team</button>';
+    el.innerHTML = html;
+
+    el.querySelectorAll(".team-name").forEach(function (input) {
+      input.addEventListener("change", function () {
+        var idx = parseInt(input.getAttribute("data-idx"), 10);
+        state.teams[idx].name = input.value.trim() || ("Team " + (idx + 1));
+        saveState();
+      });
+    });
+    el.querySelectorAll(".team-remove").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = parseInt(btn.getAttribute("data-idx"), 10);
+        state.teams.splice(idx, 1);
+        saveState();
+        renderScoreboard();
+      });
+    });
+    var addBtn = document.getElementById("add-team-btn");
+    if (addBtn) {
+      addBtn.addEventListener("click", function () {
+        if (state.teams.length >= 6) return;
+        state.teams.push({ name: "Team " + (state.teams.length + 1), score: 0 });
+        saveState();
+        renderScoreboard();
+      });
+    }
+  }
+
+  function openQuestion(cat, val) {
+    current = { cat: cat, val: val };
+    var entry = DATA[cat][val];
+
+    document.getElementById("card-tag").textContent = cat + " \u2014 " + val;
+    document.getElementById("card-question").textContent = entry.q;
+    document.getElementById("card-choices").innerHTML = entry.o.map(function (opt, k) {
+      return '<div><b>' + "ABCD".charAt(k) + '</b>' + escapeHtml(opt) + '</div>';
+    }).join("");
+
+    var answerEl = document.getElementById("card-answer");
+    answerEl.textContent = entry.a;
+    answerEl.classList.remove("shown");
+
+    document.getElementById("reveal-row").style.display = "flex";
+    var awardRow = document.getElementById("award-row");
+    awardRow.classList.remove("shown");
+    awardRow.innerHTML = "";
+
+    var overlay = document.getElementById("overlay");
+    overlay.classList.remove("hidden");
+
+    var revealBtn = document.getElementById("reveal-btn");
+    revealBtn.onclick = function () {
+      answerEl.classList.add("shown");
+      document.getElementById("reveal-row").style.display = "none";
+      buildAwardRow(val);
+    };
+
+    document.getElementById("back-btn").onclick = closeQuestion;
+  }
+
+  function buildAwardRow(val) {
+    var awardRow = document.getElementById("award-row");
+    var html = "";
+    state.teams.forEach(function (team, i) {
+      html += '<button class="btn award-btn" data-idx="' + i + '">+' + val + ' ' + escapeHtml(team.name) + '</button>';
+    });
+    html += '<button class="btn" id="no-score-btn">No score</button>';
+    awardRow.innerHTML = html;
+    awardRow.classList.add("shown");
+
+    awardRow.querySelectorAll(".award-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var idx = parseInt(btn.getAttribute("data-idx"), 10);
+        state.teams[idx].score += val;
+        markPlayedAndClose();
+      });
+    });
+    document.getElementById("no-score-btn").addEventListener("click", markPlayedAndClose);
+  }
+
+  function markPlayedAndClose() {
+    if (current) {
+      state.played[cellKey(current.cat, current.val)] = true;
+      saveState();
+    }
+    closeQuestion();
+  }
+
+  function closeQuestion() {
+    // "Back to board" without scoring still marks the square played,
+    // so the board always reflects what's been shown.
+    if (current) {
+      state.played[cellKey(current.cat, current.val)] = true;
+      saveState();
+    }
+    document.getElementById("overlay").classList.add("hidden");
+    current = null;
+    renderBoard();
+  }
+
+  function onReset() {
+    if (!confirm("Reset the board and scores? You\u2019ll get a fresh mix of questions.")) return;
+    DATA = drawBoard();
+    state = { started: true, played: {}, teams: state.teams.map(function (t) { return { name: t.name, score: 0 }; }) };
+    saveState();
+    render();
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function escapeAttr(s) { return escapeHtml(s); }
+
+  render();
+})();
+</script>
+</body>
+</html>
